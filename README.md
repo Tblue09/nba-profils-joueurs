@@ -1,6 +1,6 @@
 # Profils de performance des joueurs NBA
 
-Projet de data mining, Master Statistique appliquée aux vivants (CIPMA), 2024-2025.
+Projet de data mining, 2024-2025.
 
 Statistiques de la saison régulière 2023-2024 (572 joueurs, 27 variables). ACP normée, classification ascendante hiérarchique sur les axes retenus, caractérisation des classes par valeurs-tests, puis classification des équipes selon la composition de leur effectif. Le script se termine par l'affectation d'un nouveau joueur à la classe la plus proche.
 
