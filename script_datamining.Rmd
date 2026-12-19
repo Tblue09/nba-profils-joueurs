@@ -1,0 +1,775 @@
+---
+title: ''
+author: ''
+date: "`r Sys.Date()`"
+output:
+  word_document: default
+  keep_text: true
+  fontsize: 12pt
+  html_document: default
+  pdf_document: null
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE,warning = FALSE)
+```
+
+\vspace*{-1cm} 
+\begin{center}
+    \includegraphics[width=0.95\textwidth]{logo_unesco_cipma_uac.png}
+\end{center}
+
+\vspace{2.5cm}
+
+\begin{center}
+    \Large \textbf{Master en Statistique Appliquée aux Vivants} \\
+    (CIPMA - Chair UNESCO) \\
+    \vspace{0.2cm}
+    {\bf Université d'Abomey-Calavi} \\
+    \small 072 B.P: 50 Cotonou, Rép. Bénin
+\end{center}
+
+\vspace{3cm}
+
+\begin{center}
+    \LARGE \textbf{Analyse des profils de performance des joueurs de la NBA \\ 
+    à partir de leurs statistiques}
+\end{center}
+
+\vspace{1cm}
+
+\begin{center}
+    \large Présenté par \\
+    \vspace{0.5cm}
+    \textbf{
+        ADIGBE Koffi \\
+        AGOSSOUVO Chantelas \\
+        EDA Léonce
+    }
+\end{center}
+
+\vspace{1cm}
+
+\textbf{Enseignant:} Ing. SIAKEN YABOU Florian $\&$ Ing. GBODO S. Emeric Chris
+
+\vfill 
+\begin{center}
+    \large \textbf{ANNEE : 2024-2025}
+\end{center}
+\vspace{0.2cm}
+\begin{flushright}
+    {\it $\copyright$ ICMPA Publishing}
+\end{flushright}
+\begin{center}
+    \includegraphics[width=0.95\textwidth]{cadre_vert.png}
+\end{center}
+
+\newpage
+
+# Résumé
+
+Cette étude vise à analyser les profils de performance des joueurs de la NBA à travers une démarche statistique approfondie. Dans un premier temps, une analyse descriptive des variables a été effectuée pour identifier les principales tendances et variabilités des indicateurs de performance, tels que les points marqués, les passes décisives, les rebonds, les contres, et les pourcentages de réussite au tir.
+
+Ensuite, une Analyse en Composantes Principales (ACP) a été menée pour réduire la dimensionnalité des données tout en préservant leur richesse informationnelle. Les deux premières dimensions retenues expliquent une grande partie (62 %) de la variance totale. La dimension 1 permettaient à elle seule de distinguer le groupes de joueurs à performance élevée,le groupe de joueurs à performance moyenne et le groupe de joueur à faible performance .La prise en compte de la deuxième dimension s'est révelée indispensable pour caractériser les équipes offensives, défensives et moins offensive.
+
+Enfin, une classification hiérarchique a été réalisée à partir des coordonnées issues de l’ACP, aboutissant à une segmentation des joueurs en groupes homogènes. Chaque cluster a été analysé et interprété en termes de caractéristiques spécifiques, mettant en évidence différents styles de jeu et rôles stratégiques au sein des équipes. Cette approche combinée offre une vision complète et objective des profils de performance dans la NBA, permettant d’identifier des joueurs clés, des forces collectives et des points d’amélioration potentiels.
+
+Ces résultats pourraient être utiles aux entraîneurs, analystes sportifs et recruteurs pour optimiser la prise de décision stratégique et la gestion des talents dans le basket-ball professionnel.
+
+**Mots clés** : ACP, profilage, clustering, NBA, prédiction
+
+\newpage
+
+```{r}
+library(readxl)     # Importation des fichiers excel
+library(tidyverse)  # Manipulation des dataframes
+library(skimr)      # statistique descriptive
+library(kableExtra) # Mise en forme des tableaux pour le rendu
+library(knitr)      # Pour les rendus PDF
+library(corrplot)   # Corréléllogramme
+library(gridExtra)  # Mise en forme des tableaux pour le rendu
+library(ggcorrplot) # Matrice de corrélation
+library(FactoMineR) # Analyse multidimensionnelle
+library(factoextra) # Analyse multidimensionnelle
+```
+
+# Introduction
+
+## Contexte et justification
+
+Le basket-ball moderne, notamment au plus haut niveau de compétition tel que la NBA, championnat de rang international et de référence, repose sur une combinaison complexe de compétences individuelles et collectives, dont l'efficacité dépend fortement de l'analyse et de la gestion de la performance. Les technologies avancées et l'essor de la statistique ont permis de révolutionner la manière dont les différentes équipes abordent l'évaluation des joueurs. Cependant, malgré une grande disponibilité de données brutes (points marqués, passes, rebonds, etc.), il existe une panoplie de méthode analytique plus fine et plus intégrée qui permettent de mieux comprendre le profil des joueurs au-delà des simples statistiques de performance.
+
+Une étude visant à élaborer une méthode structurée et analytique pour identifier et analyser ces profils de manière détaillée, en utilisant les données de la saison régulière 2023-2024 de la NBA, pourrait offrir aux équipes des outils précieux pour optimiser leurs stratégies d'entraînement et de jeu. Le besoin d'une analyse plus fine des profils de joueurs ne se limite pas aux simples statistiques de box-score. Des indicateurs plus détaillés, comme le "Player Efficiency Rating" (PER), les "advanced stats" comme le "true shooting pourcentage", la "usage rate" (Sampaio, J., & Leite, N. (2013)), mais aussi des données sur la gestion de la fatigue, les aptitudes tactiques, et même les interactions sociales au sein d'une équipe (cohésion, leadership) sont désormais essentielles pour mieux comprendre les performances individuelles dans un contexte de groupe. À mesure que les staffs techniques prennent conscience de l'importance de ces variables complexes, ils cherchent de plus en plus à appliquer des analyses plus poussées de data mining pour mieux préparer les joueurs et ajuster leurs stratégies en temps réel.
+
+En particulier, la saison NBA 2023-2024 se caractérise par un écosystème extrêmement dynamique avec des joueurs au style de jeu varié et des équipes qui dépendent d'un mix d'anciens et de jeunes talents. Une analyse trop basique ne permet pas d'exploiter toute la richesse des profils de joueurs, qui varie non seulement selon leurs aptitudes techniques et physiques mais aussi en fonction des contextes de match, des adversaires, des rôles attribués au sein de l'équipe et des différentes stratégies d'entraînement mises en place. L'importance de l'optimisation des stratégies d'entraînement et de jeu, la capacité à développer des stratégies d'entraînement et de jeu plus efficaces repose sur une compréhension approfondie des profils des joueurs.
+
+L'une des grandes questions auxquelles cette étude cherche à répondre est la suivante : comment une méthode analytique avancée peut-elle contribuer à ajuster les stratégies d'entraînement et de jeu en fonction des caractéristiques uniques de chaque joueur ? En effet, chaque joueur a un ensemble particulier de forces et de faiblesses qui influencent son efficacité dans les situations de jeu, que ce soit en attaque ou en défense. Par exemple, un joueur avec un tir à trois points exceptionnels mais un faible jeu de pénétration pourrait bénéficier d'un plan d'entraînement centré sur la mobilité sans ballon et le jeu de pick-and-roll, tandis qu'un joueur avec des compétences défensives de premier ordre pourraient se voir attribuer un rôle défensif spécifique, comme la surveillance d'un joueur pivot adverse. L'analyse des profils permet également d'améliorer la gestion des rotations et de la fatigue. En NBA, la gestion des minutes et la récupération sont essentielles pour maximiser les performances sur la durée d'une saison longue et exigeante. Une analyse fine des données physiologiques (vitesse, fréquence cardiaque, distance parcourue) et de la répartition des minutes de jeu permet de mieux prévenir les risques de blessure et d'optimiser les performances en ajustant les périodes de repos et de récupération des joueurs. L'intégration des nouvelles technologies et de l'analytique dans le basketball n'est pas une nouveauté, mais la complexité et l'étendue des données disponibles n'ont pas arrêté d'augmenter ces dernières années. Les progrès dans la collecte de données via des technologies comme les capteurs biométriques, les systèmes de suivi des mouvements (ex. : SportVu, un système de suivi à 10 caméras développé par STATS), et l'analyse de la vidéo ont radicalement changé la manière dont les entraîneurs et les analystes sportifs peuvent observer et comprendre les joueurs.
+
+Cependant, malgré la quantité et la variété de ces données, leur interprétation reste un défi majeur. Une approche systématique permettant de structurer et d'analyser ces informations pour extraire des profils de joueurs détaillés n'est pas encore pleinement exploitée dans la NBA. L'intérêt d'une telle étude serait donc de développer un cadre méthodologique permettant de mieux intégrer ces technologies dans un objectif précis: la personnalisation des stratégies d'entraînement et de jeu. En croisant des données biométriques, des statistiques de performance avancées et des éléments contextuels (par exemple, les adversaires, les phases de jeu, la situation dans la saison), il serait possible de dresser des profils plus nuancés des joueurs et d'identifier les aspects sur lesquels les équipes peuvent capitaliser pour renforcer leur jeu collectif et individuel.
+
+## Intérêt
+
+Le souci majeur des staff techniques des équipes intervenant dans les sports de type collectif est d’améliorer continuellement les performances individuelles et collectives des joueurs afin de mieux conquérir les trophées et enrichir donc le palmarès du club et des joueurs. Pour ce faire, chaque détail compte. L’un des facteurs clé de succès est la mise en place d’un management de l’effectif basé sur l’analyse objective des données individuelles et collectives collectées sur la forme des joueurs. Ainsi, en analysant les performances des joueurs à travers des critères individuels (physiques, techniques, tactiques) et contextuels (type d'adversaire, lieu de match, moment de la saison), cette approche permettra de mieux comprendre les forces et faiblesses de chaque joueur, ainsi que les interactions et complémentarités au sein du collectif. Les entraîneurs pourraient ainsi concevoir des programmes d'entraînement plus adaptés aux besoins spécifiques de chaque joueur, tout en ajustant les stratégies collectives de manière dynamique pour tirer profit de leurs compétences individuelles. De plus, une analyse approfondie des profils de joueurs offrirait des pistes pour optimiser les rotations dans les matchs officiels, la gestion de la fatigue et les ajustements tactiques pendant les matchs, maximisant ainsi les chances de succès à long terme.
+
+## Objectif général et objectifs spécifiques
+
+**Objectif général** :
+
+Élaborer une méthode structurée et analytique pour identifier et analyser les profils de joueurs de la saison régulière 2023-2024 de NBA, dans le but d'améliorer les stratégies d'entraînement et de jeu de leurs équipes d’appartenance.
+
+[**Objectifs spécifiques**]{.smallcaps}
+
+-   Identifier les groupes de joueurs aux profils similaires en fonction des caractéristiques des joueurs ;
+
+-   Étudier les différences entre les équipes à travers les différents profils de joueurs;
+
+-   Fournir des insights pour les entraineurs et les gestionnaires afin d’adapter les stratégies de jeu et les entrainements en fonction des types de joueurs identifiés;
+
+-   Proposer une démarche claire et simple qui permettra de classer convenablement un nouveau joueur dont on connait les caractéristiques dans la classe appropriée.
+
+# Revue de littérature
+
+L’analyse des performances des joueurs de basketball, notamment en NBA, constitue un domaine de recherche dynamique grâce à la disponibilité accrue de données statistiques détaillées (Goldsberry, 2019). Ces données incluent des indicateurs classiques (points, rebonds, passes décisives) et avancés (Player Efficiency Rating - PER, Usage Rate, Win Shares), permettant d’évaluer les contributions des joueurs et de guider les décisions stratégiques des équipes (Hollinger, 2002). L’application des techniques modernes de data mining facilite l’identification des profils de performance, offrant une perspective nouvelle pour optimiser la gestion des talents dans les équipes sportives (Bhandari et al., 2020). Cette revue de littérature met en lumière les approches empiriques et théoriques utilisées pour analyser les profils de performance des joueurs NBA à partir de leurs statistiques. Un accent particulier est mis sur les méthodologies adoptées, les résultats obtenus, ainsi que les limites et avantages des différentes approches.
+
+**L'évolution de l'utilisation des analyses statistiques dans le sport**
+
+Au fil des décennies, l'utilisation des analyses statistiques dans le domaine sportif a connu une évolution significative, passant d'outils rudimentaires à des méthodes avancées jouant un rôle clé dans la prise de décisions stratégiques concernant les joueurs. Cette revue de littérature examine en détail cette évolution, mettant en lumière les principales étapes et les méthodes qui ont contribué à cette transformation.
+
+L'utilisation des statistiques dans le sport remonte à plusieurs décennies, se concentrant initialement sur des mesures de performance individuelles telles que le nombre de points marqués, les rebonds réalisés ou les passes décisives. Ces statistiques simples étaient principalement utilisées pour évaluer la performance individuelle des joueurs et servaient de base pour prendre des décisions de recrutement ou d'évaluation technique. Dans ce contexte, des pionniers tels que **Bill James** ont introduit des concepts analytiques qui ont progressivement influencé d'autres sports y compris le basketball.
+
+Une étape essentielle dans l'évolution de l'analyse statistique a été le développement du concept de "sabermétrie", né dans le domaine du baseball au début des années 1980. La sabermétrie se concentre sur l'utilisation d'analyses statistiques avancées pour évaluer la performance des joueurs en tenant compte de facteurs contextuels et de rendement. Cette approche a permis aux équipes de baseball d'obtenir des analyses plus précises et a remis en question certaines idées reçues sur la performance des joueurs. **Cameron (2015)** souligne que cette méthodologie a ouvert la voie à une adoption similaire dans d'autres sports, notamment le basketball.
+
+Dans les années 2000, la NBA a connu une adoption croissante des analyses statistiques avancées. Des analystes comme **Dean Oliver**, souvent considéré comme le père des statistiques avancées en basketball, ont développé des approches spécifiques pour évaluer les performances des joueurs. Ces analyses ont permis aux équipes d'aller au-delà des simples statistiques traditionnelles pour inclure des métriques plus complexes telles que l'efficacité offensive (Offensive Efficiency) et défensive (Defensive Efficiency).
+
+L'avènement du big data et des technologies de suivi a transformé l'analyse statistique dans le sport. Les systèmes comme **SportVU** permettent désormais aux équipes de collecter des données détaillées sur les performances des joueurs, y compris leurs déplacements, leur vitesse et leurs zones de tir. Selon **Berri et al. (2006)**, ces données offrent une vue d'ensemble plus complète des performances individuelles et collectives, permettant aux équipes d'adopter une approche basée sur les données pour la prise de décision.
+
+L'utilisation croissante d'analyses statistiques ne vise pas uniquement à évaluer les performances individuelles mais également à optimiser la stratégie globale de l'équipe. En analysant les schémas de jeu, les tendances offensives et défensives ainsi que les interactions entre joueurs, les équipes peuvent prendre des décisions éclairées sur les ajustements tactiques nécessaires pour maximiser leur performance sur le terrain. **Schoenfeld (2018)** et en avant que cette capacité à analyser et interpréter les données en temps réel est devenue cruciale pour le succès compétitif.
+
+**Les Indicateurs de Performance Clés (KPI) dans l'Évaluation des Joueurs de la NBA**
+
+Les indicateurs de performance clés (KPI) jouent un rôle crucial dans l'évaluation des performances individuelles des joueurs de la NBA. Ces mesures quantitatives fournissent des informations pertinentes sur les contributions d'un joueur pendant un match ou une saison entière. Cette section, examine en détail les différents KPI utilisés pour évaluer les joueurs de la NBA, en mettant en lumière leur importance et leur impact sur les décisions stratégiques prises par les équipes.
+
+Les KPI vont au-delà des simples chiffres bruts pour fournir une image plus complète de l'impact d'un joueur sur le jeu selon **Kubatko et al.**(2007). Ces indicateurs mesurent divers aspects de la performance d'un joueur, tels que sa production offensive et défensive, son efficacité, sa constance et son influence globale sur le match. L'utilisation efficace de ces KPI permet aux équipes d'évaluer objectivement les performances individuelles et d'identifier les forces et faiblesses des joueurs.
+
+L'un des KPI les plus couramment utilisés pour évaluer les joueurs de la NBA est le pourcentage de réussite aux tirs décrit par **Oliver, D.** (2004). Ce KPI mesure la précision d'un joueur lorsqu'il tire au panier, en calculant le nombre de tirs réussis divisé par le nombre total de tirs tentés. Le pourcentage de réussite aux tirs est un indicateur clé de l'efficacité offensive d'un joueur, car il montre dans quelle mesure il parvient à marquer lorsqu'il a l'opportunité de le faire.
+
+Un autre KPI essentiel est le ratio passes décisives/pertes de balle. Ce ratio mesure la capacité d'un joueur à créer des occasions de scorer pour ses coéquipiers tout en minimisant les erreurs de jeu. Un ratio élevé indique qu'un joueur est capable de trouver des opportunités pour ses coéquipiers tout en évitant les pertes de balle. Ce KPI est particulièrement important pour les meneurs de jeu et les joueurs qui occupent des postes créateurs.
+
+Dans *Pro Basketball Prospectus* (2002), John Hollinger propose une méthode innovante pour évaluer les performances des joueurs de basketball de manière globale et comparative. Le PER (Player Efficiency Rating) combine différentes statistiques traditionnelles, telles que les points, les rebonds, les passes décisives, les interceptions et les contres, tout en ajustant ces données en fonction du rythme de jeu et des minutes jouées. L’objectif de cet indicateur est de fournir une mesure unique et normalisée permettant de comparer l’efficacité des joueurs au sein d’une même saison ou d’époques différentes. Hollinger met en avant les avantages du PER, notamment sa capacité à synthétiser des contributions diverses en une seule valeur. Cependant, il reconnaît certaines limites, telles que le faible poids accordé aux aspects défensifs et l’absence de prise en compte des contributions qualitatives, comme le leadership.
+
+**Kubatko, et al. (2007)**, dans l’article intitulé *"A Starting Point for Analyzing Basketball Statistics"*, sert de point de départ pour l'analyse des statistiques du basket-ball en introduisant des concepts fondamentaux qui vont au-delà des simples chiffres de points et de rebonds. Les auteurs proposent une approche analytique plus rigoureuse en mettant l'accent sur l'estimation du nombre de possessions et l'analyse des performances par possession, qui permettent d'évaluer plus précisément l'impact d'un joueur sur le jeu. En s'appuyant sur des principes mathématiques et statistiques, l'article fournit une base solide pour l'évaluation des performances des joueurs, des équipes et des stratégies, et offre des perspectives sur l'intégration de ces analyses dans les prises de décision en basket-ball.
+
+Il est crucial de noter que les KPI ne sont pas des mesures absolues mais doivent être interprétés dans le contexte spécifique du joueur et de l'équipe. Chaque joueur a ses propres forces et faiblesses, et les KPI doivent être utilisés comme outils d'analyse complémentaires pour évaluer les performances individuelles. Ils doivent être combinés avec d'autres informations qualitatives, telles que les compétences techniques, les prises de décision tactiques et l'impact émotionnel sur le jeu, afin d'obtenir une évaluation complète et précise.
+
+**Les méthodes modernes d’analyse pour évaluer la performance des joueurs**
+
+L'avènement des techniques modernes d'analyses de données et leur application à l'analyse des performances des joueurs en NBA ont révolutionné la manière dont les équipes, les analystes et les entraîneurs évaluent et prennent des décisions concernant les joueurs. L’introduction du *data mining* et de l’analyse de données massives (big data) a permis d’aller au-delà des simples statistiques de base (points, rebonds, passes), en explorant de nouvelles dimensions des performances individuelles et collectives des joueurs. L'exploration des données, est devenu un outil central dans l'analyse des performances des joueurs en NBA. Cette méthode consiste à extraire des informations pertinentes à partir de grandes quantités de données, souvent non structurées, pour découvrir des modèles et des relations cachées. Le *data mining* appliqué à la NBA inclut plusieurs techniques d’analyse, comme la régression, les arbres de décision, les réseaux de neurones et l'analyse de clusters. Plusieurs travaux ont exploité les techniques de data mining pour faciliter la compréhension des joueurs et de leurs équipes. On distingue entre autres:
+
+**Bhandari et al. (2020)** ont utilisé un algorithme K-means pour regrouper les joueurs NBA en cinq profils principaux : marqueurs périmétriques, rebondeurs défensifs, distributeurs, spécialistes défensifs, et joueurs polyvalents. Les données, issues de Basketball Reference, couvraient les saisons 2017-2020 et incluaient des variables telles que les points, rebonds, passes décisives, interceptions et blocs. Cette méthodologie présente l’avantage de révéler des catégories précises, mais elle est limitée par la sensibilité des résultats aux paramètres initiaux de l’algorithme.
+
+**Gomez et al. (2018)** ont mobilisé un modèle de random forest pour prédire les joueurs susceptibles de devenir All-Stars. Les données provenaient de NBA Stats (2008-2018) et incluaient des statistiques classiques et avancées (PIE, BPM). Les résultats ont démontré une précision de prédiction de 87 %, soulignant l’efficacité de la combinaison de variables traditionnelles et avancées. Toutefois, l’interprétabilité des modèles reste une limite importante.
+
+**Li et al. (2019)** ont exploré la corrélation entre les minutes jouées et l’efficacité des joueurs (Win Shares) à l’aide de données couvrant 15 saisons NBA (2004-2019). Les résultats ont révélé une relation non linéaire, avec un rendement décroissant pour les joueurs jouant plus de 35 minutes par match. Bien que pertinente, cette étude reste limitée par une approche centrée uniquement sur une relation bivariée.
+
+**Miller et al. (2021)** ont utilisé les données de positionnement fournies par Second Spectrum pour analyser les zones de tir des joueurs. L’étude a montré que les joueurs ayant des préférences marquées pour certaines zones de tir (par exemple, le coin droit pour les tirs à 3 points) avaient des taux de réussite supérieurs. Cette méthodologie novatrice permet une visualisation précise, mais elle exige des données coûteuses et complexes à traiter.
+
+# Méthodologie
+
+[**Base de données :**]{.smallcaps}
+
+Les données de cette étude proviennent du site officiel de la NBA et contiennent des statistiques de performance de chaque joueur au cours de la saison régulière 2023 2024. La base de données contient 572 observations, chacune correspondant à un joueur différent de la NBA, sur 29 variables dont 26 variables quantitatives et 2 variables qualitatives présentées dans le tableau suivant.
+
+```{r}
+var_desc <- data.frame(
+  Variables = c("Player", "Team", "Age", "GP", "W", "L", "Min", "PTS", "FGM", "FGA", "FG%", "3PM", "3PA", "3P%", "FTM", "FTA", "FT%", "OREB", "DREB", "REB", "AST", "TOV", "STL", "BLK", "PF", "FP", "DD2", "TD3", "+/-"),
+  Description = c(
+    "Nom du joueur",
+    "Equipe d’appartenance du joueur",
+    "Age du joueur",
+    "Nombre de matchs auxquels le joueur a participé au cours de la saison",
+    "Nombre de matchs gagnés",
+    "Nombre de matchs perdus",
+    "Nombre moyen de minutes jouées",
+    "Nombre moyen de points inscrits par le joueur au cours de la saison",
+    "Nombre de tirs réussis par le joueur en moyenne sur l’ensemble de la saison",
+    "Nombre de tirs tentés en moyenne par le joueur sur l’ensemble de la saison",
+    "Pourcentage de tirs réussis par rapport aux tirs tentés",
+    "Nombre de paniers à trois points réussis en moyenne",
+    "Nombre de paniers à trois points tentés en moyenne",
+    "Pourcentage de tirs à 3 points réussis par rapport aux tirs tentés",
+    "Nombre moyen de lancers francs réussis",
+    "Nombre moyen de lancers francs tentés",
+    "Pourcentage de lancers francs réussis par rapport aux lancers francs tentés",
+    "Nombre moyen de rebonds offensifs pris par le joueur en attaque",
+    "Nombre moyen de rebonds défensifs pris par le joueur en défense",
+    "Nombre moyen de rebonds sur l’ensemble de la saison",
+    "Nombre moyen de passes décisives au cours de la saison",
+    "Nombre de balles perdues en moyenne",
+    "Nombre d’interceptions faites en moyenne",
+    "Nombre moyen de contres réalisés",
+    "Nombre de fautes personnelles commises en moyenne",
+    "Mesure de la performance du joueur sur l’ensemble de la saison",
+    "Nombre de matchs où le joueur a réalisé un double-double (deux statistiques à deux chiffres)",
+    "Nombre de matchs où le joueur a réalisé un triple-double (trois statistiques à deux chiffres)",
+    "Mesure de l'impact du joueur sur le score de son équipe lorsqu'il est sur le terrain"
+  ),
+  Type = c(
+    "Qualitative nominale",
+    "Qualitative nominale",
+    "Quantitative discrète",
+    "Quantitative discrète",
+    "Quantitative discrète",
+    "Quantitative discrète",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative continue",
+    "Quantitative discrète",
+    "Quantitative discrète",
+    "Quantitative continue"
+  )
+)
+
+kable(var_desc,caption = "Description des variables")%>%
+  kable_styling(latex_options = c("striped","scale_down","repeat_header"), full_width = TRUE, position = "center")%>%
+  column_spec(2, bold = T,width = "12cm", latex_valign = "m") %>%
+  row_spec(0, bold = T, color = "white", background = "black")
+```
+
+**Echantillonnage :**
+
+L’échantillonnage est le mécanisme par lequel on sélectionne une sous population représentative de la population mère afin de mener une étude. Afin de garantir cette représentativité, condition nécessaire pour l’inférence statistique, il existe une panoplie de méthodes probabilistes ou non. Son usage est d’autant plus utile lorsque la base de sondage est de très grande échelle ne permettant donc pas de pouvoir interroger toutes les observations compte tenu des ressources limitées.
+
+En cas d’espèce, l’ensemble des joueurs de la NBA saison officielle 2023-2024 renseigné par la base de données mis à notre disposition représente la population d’étude. Un échantillonnage ne sera pas nécessaire puisque l’objectif de l’étude étant de définir le profil des joueurs suivant les différentes caractéristiques qu’ils présentent.
+
+**METHODES D'ANALYSE**
+
+Cette étude fera recours à plusieurs types d’analyse pour (i) ressortir les similarités entres les joueurs, (ii) les dissemblances entre les clusters, (iii) proposer des perspectives qui maximisent la performance des équipes et enfin (iv) prédire le cluster d’appartenance d’un nouveau joueur au vu de ses caractéristiques. Les analyses ont été effectué par le logiciel statistique R version 4.4.1 avec son envirennement de développement Rstudio.
+
+[**Analyse descriptive**]{.smallcaps}
+
+Une analyse descriptive sera faite sur les 27 variables quantitatives afin d’apprécier quelques paramètres de tendances centrales. Elle permettra en outre d’analyser l’existence d’éventuels outliers sévères au vu des variables d’intérêt de l’étude.
+
+[**Analyse multidimensionnelle**]{.smallcaps}
+
+Il s’agira de faire une analyse en composante principale afin de mettre en évidence en dimension réduite (R^3^) les liens entre les variables et les facteurs d’une part, entre les groupes de variables d’autres part et entre les joueurs et les variables. Elle nous suggère graphiquement à travers le nuage des joueurs les types de regroupement (cluster) à l’optimum qu’ils pourraient y avoir dans notre jeu de données. Elle nous permet en outre de construire des indicateurs et de pouvoir leur donner un sens pour la suite des analyses. Le bien fondé du choix de cette méthode réside dans le fait que la quasi-totalité des variables d’intérêts sont quantitatives. Ce qui nous guide vers une technique d’apprentissage non supervisée.
+
+En somme, cette méthode permettra d’identifier les groupes de joueurs aux profils similaires en fonction des caractéristiques des joueurs.
+
+**Classification ascendante hiérarchique**
+
+Cette méthode viendra renforcer l’analyse en composante principale réalisée. Elle est utile à la construction des clusters permettant ainsi de mettre en évidence les différences entre les équipes à travers les différents profils de joueurs. La méthode se voudra non supervisée de sorte à procéder au découpage de l’arbre hiérarchique de façon optimale. L’édition des paragons nous permettra en outre de pouvoir situer le cluster d’appartenance de chaque joueur.
+
+**Classification d'un nouveau joueur :**
+
+Pour classer un nouveau joueur , il s'agit d'abord de normaliser ses données en utilisant les mêmes transformations que celles appliquées lors de l'ACP initiale. Ensuite, le joueur est projeté dans l'espace réduit des composantes principales, où ses caractéristiques peuvent être comparées directement aux profils existants. Grâce aux clusters déjà établis pour les joueurs, on identifie à quel groupe de performance il appartient en évaluant sa proximité aux centres des clusters. Enfin, ce processus permet de résumer son style de jeu.
+
+# Analyse de données et modélisation
+
+## Analyses descriptives
+
+```{r}
+# chargement de la base de données
+nba_base <- read_excel("NBA Data.xlsx")
+nba_stat <- skim_without_charts(nba_base)[3:29,c("skim_variable","numeric.p0","numeric.p100","numeric.mean", "numeric.sd", "numeric.p25", "numeric.p50", "numeric.p75")]
+
+tabstat_names <- c("Variables","Min","Max","Moyenne","Ecart type", "Quartile 1","Mediane","Quartile 3")
+names(nba_stat) <- tabstat_names
+nba_stat <- nba_stat%>%mutate(across(where(is.numeric),round,2))
+kable(nba_stat,caption = "Quelques statistiques")%>%
+  kable_styling(latex_options = c("striped","scale_down","repeat_header"))%>%
+  column_spec(1, bold = T,width = "3cm", latex_valign = "m") %>%
+  row_spec(0, bold = T, color = "white", background = "black")
+
+```
+
+Ce tableau résume les performances des joueurs de basket-ball, révélant une grande variabilité dans leurs contributions. L’âge moyen est de 26 ans, avec des joueurs disputant en moyenne 46 matchs par saison. Sur le plan offensif, ils marquent en moyenne 8,42 points par match, avec une efficacité au tir modérée (44,96 %) et une réussite correcte aux lancers-francs (70,14 %). Les contributions aux rebonds (3,37) et passes décisives (2) restent modestes, tout comme les interceptions (0,59) et contres (0,4), tandis que les pertes de balle (0,98) sont limitées. L’impact global des joueurs sur le score de leur équipe (+/-) est légèrement négatif en moyenne (-0,43).
+
+```{r fig.pos="H"}
+ggplot(nba_base)+aes(x=cut(Age, breaks=c(19,24,29,34,40), include.lowest=T, labels=c("Moins de 25","Moins de 30","Moins de 35","Plus de 35")))+geom_bar(aes(fill="blue"))+labs(x="Age",y="Nombre de joueurs",title = "Répartition de l'âge des joueurs" )+theme(
+  legend.position = "none"
+)
+```
+
+Le diagramme en bar de l'âge nous révèle que les joueurs de la NBA saison 2023-2024 sont majoritairement agés de moins de 30 ans.
+
+```{r fig.pos="H"}
+nba_mean <- nba_base%>%
+  group_by(Team)%>%
+  summarise(across(where(is.numeric),mean))
+
+ggplot(nba_base)+aes(x=Team,y=Age)+geom_boxplot(aes(fill=Team))+labs(title = "Répartition de l'âge des joueurs par équipe")+
+  theme(
+    axis.text.x = element_text(angle = 30,face="bold", colour = "black"),
+    legend.position = "none"
+  )
+```
+
+Ce graphique donne un aperçu comparatif des âges des joueurs par équipe. On remarque que certaines équipes (par exemple, Los Angeles Clippers, Milwaukee Bucks) montrent une grande variation dans les âges des joueurs, tandis que d'autres, comme Toronto Raptors ou Miami Heat, ont des âges de joueurs plus homogène. De plus, Los Angeles Clippers) semble avoir des joueurs légèrement plus âgés que certaines équipes contrairement aux équipes de Oklahoma City Thunder et de New Orleans Pelicans qui semblent avoir des joueurs généralement basses.
+
+```{r fig.pos="H"}
+ggplot(nba_mean)+aes(y=W,x=Team )+geom_bar(aes(fill="blue"), stat = "identity")+labs(title = "Nombre moyen de Matchs gagnées par équipes")+
+  theme(
+    axis.text.x = element_text(angle = 30,face="bold", colour = "black"),
+    legend.position = "none"
+  )
+```
+
+Ce graphique fournit un comparatif direct des performances des équipes de basket en termes de victoires moyennes. Les équipes comme Boston Celtics, Minnesota Timberwolves, Denver et Oklahoma City Thunder ont remportées en moyenne plus de matchs à l'inverse des équipes comme Charlotte Hornet, Détroit et Washington Wizards qui ont un plus petit nombre de victoires.
+
+```{r fig.pos="H"}
+nba_base %>%
+  mutate(TotalPoints = PTS * GP) %>%
+  group_by(Team) %>%
+  summarise(TotalPoints = round(sum(TotalPoints)))%>%
+  ggplot()+aes(x=fct_reorder(Team,TotalPoints,.desc = T),
+               y=TotalPoints)+geom_bar(aes(fill="blue"),stat = "identity")+labs(title = "Nombre points gagnés par équipe", x="Points")+
+  theme(
+    axis.text.x = element_text(angle = 30,face="bold", colour = "black"),
+    legend.position = "none"
+  )
+
+```
+
+Le graphique ci, montre que durant la saison 2023-2024, Los Angeles Lakers (10455) , Oklahoma City Thunder, Dallas, Indiana, Boston celtics ont marqués plus de points que la plupart et Charlotte Hornets (7758) est l'équipe avec le moins de points.
+
+```{r fig.pos="H"}
+grid.arrange(nba_base %>%
+  mutate(TotalOREB = OREB * GP) %>%
+  group_by(Team) %>%
+  summarise(TotalOREB = round(sum(TotalOREB)))%>%
+  ggplot()+aes(x=fct_reorder(Team,TotalOREB,.desc = T),
+               y=TotalOREB)+geom_bar(aes(fill="blue"),stat = "identity")+labs(title = "Nombre total de rebonds offensifs par équipe", x="Equipe")+
+  theme(
+    axis.text.x = element_text(angle = 30,face="bold", colour = "black"),
+    legend.position = "none"
+  ),nba_base %>%
+  mutate(TotalDREB = DREB * GP) %>%
+  group_by(Team) %>%
+  summarise(TotalDREB = round(sum(TotalDREB)))%>%
+  ggplot()+aes(x=fct_reorder(Team,TotalDREB,.desc = T),
+               y=TotalDREB)+geom_bar(aes(fill="blue"),stat = "identity")+labs(title = "Nombre total de rebonds défensifs par équipe", x="Equipe")+
+  theme(
+    axis.text.x = element_text(angle = 30,face="bold", colour = "black"),
+    legend.position = "none"
+  ))
+```
+
+Les équipes qui réalisent le plus de rebonds offensifs sont les New York Knics,Portland Trail Blazers et Atlanta Hawks et celles qui font le plus de rebonds défensifs sont les Lakers de Los Angeles, Boston Celtics et Oklahoma city Thunder. On remarque donc que les equipes qui font le plus de rebonds défensifs sont celles qui marquent aussi plus de points.
+
+```{r fig.pos="H", fig.height= 3}
+nba_base%>%
+  group_by(Team)%>%
+  summarise(TD3 = sum(TD3))%>%
+  ggplot()+aes(x=fct_reorder(Team,TD3), y=TD3)+
+  geom_bar(stat="identity", aes(fill="blue"))+labs(title = "Nombre total de Statistiques double triple", x="Equipe")+
+  theme(
+    axis.text.x = element_text(angle = 30,face="bold", colour = "black"),
+    legend.position = "none"
+  )
+```
+
+Ce graphique nous indique montre le nombre de statistique triple double total effectuée par les équipes au cours de la saison.Ici, on peut voir que Sacramento Kings, Denver et Dallas sont en liste de tête. En effet il s'agit des équipes dont les joueurs ont atteint au moins 10 unités dans trois catégories statistiques principales lors d'un même match (comme points, rebonds, passes décisives, interceptions ou contres).On remarque donc que ce ne sont pas forcément les équipes où certains joueurs réalisent des TD3 qui marquent plus de points.
+
+```{r fig.pos="H"}
+c <- nba_base%>%
+  as.data.frame() %>%  
+  pivot_longer(cols = where(is.numeric)) %>%  
+  ggplot(aes(y=value)) +
+  geom_boxplot(aes(fill = 'blue')) +
+  labs(y="Variables")+
+  facet_wrap(~str_trunc(name,width=20, ellipsis = ""), scales="free", ncol = 4)+
+  theme(
+    legend.position = "none",
+    strip.text  = element_text(size=10),
+    strip.clip = "on"
+  )
+
+ggsave("nba_stat_abr.jpeg", plot = c, height = 8, width =8)
+
+```
+
+![](nba_stat_abr.jpeg) Le boxplot nous montre qu'il existe des joueurs qui ont statistiques trés éloignées par rapport aux autres.Celà rend compte de la variabilité qui existe entre les joueurs
+
+```{r}
+pts_min <- nba_base%>%ggplot()+
+  aes(x=Min,y=PTS)+
+  geom_point(aes(colour = "red"))+
+  geom_smooth(method = "lm")+
+  labs(x="Nombre moyen de minutes jouées",y="Nombre de points inscrits")+
+  theme(
+    legend.position = "none"
+  )
+ast_reb <- nba_base%>%ggplot()+
+  aes(y=AST,x=REB)+
+  geom_point(aes(colour = "red"))+
+  geom_smooth(method = "lm")+
+  labs(y="Nombre moyen de passes décisives",x="Nombre moyen de rebonds")+
+  theme(
+    legend.position = "none"
+  )
+
+grid.arrange(pts_min,ast_reb, ncol=2)
+```
+
+Le premier graphique ci dessus nous montre qu'il existe une relation positive entre le nombre moyen de points inscrits et le nombre moyen de minutes jouées par un joueur. Celà indique que plus le temps moyen de jeu d'un joueur augmente, plus il marque des points. Autrement les joueurs avec un temps de jeu élevé inscrivent beaucoup plus de points.La majorité des points sont inscrits alors par les joueurs titulaires qui bénéficient d'un temps de jeu relativement grand que les joueurs de rotation.
+
+De même, il existe une relation positive entre le nombre moyen de passes décisives et le nombre moyen de rebonds effectués par un joueur. Concrètement, plus les joueurs font des rebonds plus ils font de passes décisives et inversement.
+
+**Matrice de corrélation**
+
+```{r}
+cor_mat <- cor(nba_base%>%select(where(is.numeric)))
+dd <- ggcorrplot(cor_mat, lab = TRUE, lab_size = 2, outline.color = "white")+
+  theme(
+    axis.text = element_text(margin = 15),
+    legend.position = "none"
+  )
+ggsave("matrice_cor.jpeg", plot = dd, height = 8, width =8)
+```
+
+![](matrice_cor.jpeg) La matrice de corrélation nous indique : \* Une corrélation positive DD2 et REB : Plus un joueur fait des rebonds dans un match, plus il fait de statistiques doubles à deux chiffres
+
+-   Une forte corrélation entre la performance du joueur (FP) et le temps moyen, le nombre de points marqués, le nombre de tirs réussis: La performance d'un joueur augmente, lorsqu'il joue beaucoup où il marque beaucoup de points et inversement.
+
+-   Une corrélation négative entre l'impact d'un joueur sur le score de son équipe et le nombre de match perdu : moins un joueur perd de match, plus il impacte sur le score de son équipe.
+
+-   Une corrélation positive entre l'âge et l'impact du joueur sur le score de son équipe : Les joueurs ainés ou expériementés semblent impacter le score de leur équipe soit en étant capitaine en coordonnant l'équipe.
+
+```{r}
+#Création de la variable le PER pour mesurer la performance du joueur selon les critères de la NBA
+# nba_baseFinale <- nba_base%>%
+#   mutate(uPER = ((1/3*`FG%`) + (2/3*AST) + STL + (0.5*BLK) + (0.7*OREB) + (0.3*DREB) - PF - TOV)/Min, pace = (48*(FGA+0.44*FTA-OREB +TOV)/Min),PER = uPER/pace)
+# 
+# nba_baseFinale <- nba_baseFinale%>%
+#   select(-c("uPER","pace"))
+# 
+# which((nba_baseFinale$PER)>2)
+# nba_baseFinale[108,]
+# aggregate(nba_base$AST,by=list(nba_base$Team), mean)
+# yc <- nba_base%>%
+#   group_by(Team)%>%
+#   mutate(Team_AST=mean(AST), Team_fg = mean(`FG%`))
+# yc%>%
+#   mutate(VOP=log(PTS)/(log(FGA)-log(OREB)+log(TOV)+0.44*log(FTA)),Factor = ((2/3)-(0.5*(log(AST)/log(`FG%`)))/(2*(log(`FG%`)/log(`FT%`)))))
+```
+
+## Analyse en Composanye Principale (ACP)
+
+```{r include=FALSE}
+
+ACP<-PCA(nba_base, scale.unit = TRUE, ncp=5, graph = FALSE, quali.sup = c("Team","Player"))
+summary(ACP)
+
+```
+
+**Récupération des valeurs propres**
+
+```{r}
+val_propres<-get_eigenvalue(ACP)
+kable(val_propres,caption = "Valeurs propres")%>%
+  kable_styling(latex_options = c("striped","scale_down","repeat_header"))%>%
+  column_spec(1, bold = T,width = "3cm", latex_valign = "m") %>%
+  row_spec(0, bold = T, color = "white", background = "black")
+
+```
+
+De l'analyse de ce tableau, il en ressort que les cinq (05) premiers axes restituent environ 79 % de la quantité d'information contenue dans le jeu de données. D'après la méthode de Kaiser (valeur propre \> 1), nous retenons les cinq premiers axes pour la suite des analyses.
+
+**Réalisation de l'histogramme des valeurs propres**
+
+```{r fig.height=2.5}
+fviz_eig(ACP, addlabels = TRUE, ylim=c(0,75))
+```
+
+Par ailleurs, l'analyse de l'histogramme des valeurs propres révèle l'existence d'une chute brutale de la quantité d'inertie entre la prémière et la deuxième dimension. D'après la méthode du coude, on retient les deux premiers facteurs formant le premier plan factoriel pour la suite des analyses. Toutefois, l'on pourrait être amnéné à observer certaines variables d'intérêts dans les autres dimensions si nécessaire.
+
+```{r include=FALSE}
+get_pca_var(ACP)
+```
+
+**Analyse de la qualité de la représantation des variables dans les cinq premières dimensions**
+
+```{r}
+e <- ACP$var$cos2
+corrplot(e, is.corr = FALSE)
+
+```
+
+De l'analyse de ce corrélélogramme, il ressort que la plupart des variables (FP,Min, PTS, FGM, FGA, FTM, FTA, DREB, REB, AST, TOV, STL, PF, GP et DD2) sont bien représentées en dimension 1. Par ailleurs, les variables OREB et 3P% sont relativement mieux représentées en dimension 2. Exceptionnelement, les variables +/- et TD3 sont relativement bien représentées respectivement en dimension 4 et en dimension 5.
+
+**Analyse de la corrélation des variables**
+
+```{r}
+fviz_pca_var(ACP, col.var = "contrib",
+gradient.cols = c("#00AFBB", "#E7B800", "#FC4E07"),
+repel = TRUE)
+```
+
+L’analyse du cercle de corrélation (1,2) révèle l’existence de fortes corrélations positives entre le groupe de variables FG%, OREB, BLK, REB, DD2, PF, FPM et DREB d’une part et le groupe de variables FTA, FP, GM, GP, FDM, Min, PTS, TOV, LW, FT%, 3PM et 3P% d’autres parts. Par ailleurs, ce plan met en évidence l’existence d’une orthogonalité quasi parfaite entre les variables OREB et FT%, entre le groupe de variables BLK, FG% et la variable 3PM, entre le groupe de variables REB, DD2 et la variable 3P%. On conclut donc qu’il y a une indépendance deux à deux entre ces variables. En d’autres termes, le nombre moyen de rebonds offensifs pris par le joueur en attaque (OREB) ne dépend pas du pourcentage de lancers francs réussis par rapport aux lancers francs tentés sur l’ensemble de la saison (FT%), le nombre moyen de contre réalisé (BLK) ou le pourcentage de tirs réussis par rapport aux tirs tentés (FG%) ne dépendent pas du nombre de panier à trois points réussis en moyenne (3PM), entre le nombre moyen de rebonds sur l’ensemble de la saison (REB) ou le nombre de matchs où le joueur a réalisé un double-double (DD2) et le pourcentage de tirs à 3 points réussis par rapport aux tirs tentés (3P%). Il est important de souligner que la mesure de l'impact du joueur sur le score de son équipe lorsqu'il est sur le terrain (+/-) et le nombre de matchs où le joueur a réalisé un triple-double (TD3) ne sont pas bien représentées dans le premier plan factoriel. Il nous faut donc les projeter dans le plan factoriel (4,5) afin d’apprécier la relation qui les lie.
+
+```{r}
+fviz_pca_var(ACP,axes = c(4,5), col.var = "cos2",gradient.cols = c("#00AFBB", "#E7B800", "#FC4E07"), repel = TRUE)
+```
+
+De l'analyse de ce plan factoriel, il en ressort une quasi indépendance entre le nombre de matchs où le joueur a réalisé un triple-double (TD3) et l'impact du joueur sur le score de son équipe lorsqu'il est sur le terrain (+/-) d’une part et entre le nombre de matchs où le joueur a réalisé un triple-double (TD3) et le nombre de matchs perdus (L) d’autres parts. Soulignons l’existence d’une forte corrélation négative entre le nombre de matchs perdus (L) et l'impact du joueur sur le score de son équipe lorsqu'il est sur le terrain (+/-). En d’autres termes, plus un joueur influence positivement le score de son équipe, moins l’équipe perds de matchs.
+
+**Analyse du nuage des individus**
+
+```{r fig.height=3}
+fviz_pca_ind(ACP, col.ind = "cos2", gradient.cols = c("#00AFBB", "#E7B800", "#FC4E07"),repel = T, label="none")
+```
+
+![](biplot_team.png)
+
+Le graphique ci-dessus met en évidence la projection des équipes dans le premier plan factoriel. De l’analyse de ce graphique, il ressort que les équipes SAS, DAL, CHI, UTA, BKN, HOU et POR présentent de très fortes valeurs pour les variables du premier groupe tandis que les équipes ATL, CLE, PHX, BOS, MIA et PHX présentent de fortes valeurs pour les variables du second groupe. Par ailleurs, les équipes SAC, DET, CHA, MIN, ORL, IND,NOP, MIL, TOR et NYK présentent des réalités contraires pour l’ensemble des deux groupes de variables. Par ailleurs, il convient de préciser que les équipes LAL, GSW, OKC, WAS, DEN et LAC prochent de l’originie du repère présentent des valeurs moyennes pour l’ensemble des deux groupes de variables.
+
+La visualisation du nuage des joueurs et des équipes ci-dessous révèle l’existence de trois grands regroupements. Un premier regroupement (ellipse de contour noir) constitué de joueurs négativement corrélés au premier axe, un second (ellipse de contour rouge) et un troisième (ellipse de contour bleu) regroupement diamétralement opposé entre eux et positivement corrélés au premier axe. Il convient de souligner l’existence de joueurs à la frontière des ellipses qui partagent des réalités similaires pour les trois regroupements. Il suggère donc l’existence de trois clusters à l’optimal dans une perspective de profilage des joueurs. La Classification Ascendante Hiérarchique viendra confirmer ou infirmer ce constat.
+
+## Classification Hiérachique ascendante
+
+Nous procédons à une classification hiérachique pour confirmer la classification qu'à suggérer l'ACP
+
+```{r warning=FALSE, fig.pos="H"}
+class_hier <- HCPC(ACP, graph = F, nb.clust = -1)
+
+fviz_dend(class_hier, 
+          cex = 0.7,                    
+          palette = "jco",               
+          rect = TRUE, rect_fill = TRUE, 
+          rect_border = "jco",           
+          labels_track_height = 0.8)
+
+
+fviz_cluster(class_hier, data = ACP$ind$coord[, 1:5],
+             geom = "point",
+             ellipse.type = "convex",
+             ellipse=T,# Ellipses autour des clusters,
+             palette = "jco",
+             ggtheme = theme_minimal(),
+             main = "Visualisation des clusters de joueurs")
+
+```
+
+La classification hiéarachique ascandante ainsi réalisée révèle la formation de trois grandes clusters à l'optimal telle que remarquée sur le nuage des individus de l'ACP. Les trois clusters sont composés respectivement de 245, 217 et 110 joueurs. Retenons que le cluster 3 est moins homogène que les autres clusters.
+
+**Caractérisation des clusters des joueurs**
+
+```{r}
+cluster1 <- rownames_to_column(as.data.frame(class_hier$desc.var$quanti$`1`)) 
+kable(cluster1,caption = "Description cluster 1")%>%
+  kable_styling(latex_options = c("striped","scale_down","repeat_header"), position = "center")%>%
+  column_spec(1, bold = T,width = "3cm", latex_valign = "m") %>%
+  row_spec(0, bold = T, color = "white", background = "black")
+
+```
+
+Le premier cluster issu de la classification ascendante hiérarchique est composé de 245 joueurs. En effet, vingt-sept (27) variables caractérisent significativement à un seuil de 5% ce cluster avec une valeur test supérieure ou égale à deux en valeur absolue. Il s’agit entre autres des variables TD3, Age, +/-, 3P%, FG%, DD2, FT%, OREB, BLK, FTM, FTA, AST, 3PA, 3PM, TOV, L, REB, W, STL, DREB, FGA, PTS, FGM, PF, FP, GP et Min. Ainsi, Les joueurs de ce cluster ont un âge moyen légèrement en dessous de la moyenne générale (25,44 contre 26.17 ans). Lorsqu’ils sont sur le terrain, ils impactent plus négativement le score de leurs équipes comparativement à la moyenne générale (-1.13 contre -0.43). Les joueurs de ce cluster ont quasiment des statistiques positives comme le pourcentage de tirs à trois points réussis, Le pourcentage de tirs réussis par rapport aux tirs tentés, le nombre de matchs où le joueur a réalisé un double-double, le pourcentage de lancers francs réussis par rapport aux lancers francs tentés sur l’ensemble de la saison inférieures à la moyenne générale et des statistiques négatives telles que le nombre de matchs gagnés inférieure à la moyenne générale. Ce constat s’illustre parfaitement par une performance individuelle desdits joueurs significativement inférieure à la moyenne générale (7.31 contre 17.46). Notons également que les joueurs de ce cluster ont eu un temps de jeu nettement inférieur au temps moyen général (9.42 contre 18.64).\
+En résumé, ce cluster regroupe des joueurs de rotation, moins expérimentés ou débutant et ne bénéficiant pas de la confiance de leur coach (moins de temps de jeu) avec à leur actif des statistiques trop peu satisfaisantes compte tenu du niveau de championnat. En situation de jeu, ils pourront servir à surveiller un joueur pivot de l’équipe adverse.
+
+```{r}
+cluster2 <- rownames_to_column(as.data.frame(class_hier$desc.var$quanti$`2`)) 
+kable(cluster2,caption = "Description cluster 2")%>%
+  kable_styling(latex_options = c("striped","scale_down","repeat_header"),position = "center")%>%
+  column_spec(1, bold = T,width = "3cm", latex_valign = "m") %>%
+  row_spec(0, bold = T, color = "white", background = "black")
+
+```
+
+Le deuxième cluster issu de la classification ascendante hiérarchique est 217 joueurs. En effet, dix-neuf (19) variables caractérisent significativement à un seuil de 5% ce cluster avec des valeurs test supérieures ou égales à 2 pour la majorité de variables. Il ‘agit des variables GP, L, W, PF, Min, STL, OREB, FG%, REB, BLK, FT%, 3P%, DREB, 3PM, 3PA, FP qui ont des valeurs tests supérieures à 2 et les variables FTM, TD3 et DD2 qui ont des valeurs tests inférieures à 2. Ainsi, ce cluster regroupe des joueurs ayant participés à plus de matchs au cours de la saison comparé à la moyenne générale (60,85 contre 46.15) avec un temps de jeu relativement plus grand (22.06 contre 18.64). Ces joueurs ont des statistiques positives significativement supérieures à la moyenne générale. Il faut souligner qu’ils ont affiché une performance assez significativement supérieure à la moyenne générale (19.09 contre 17.46) au cours de la saison. Nonobstant ces statistiques assez acceptables, il convient de souligner que cette catégorie de joueurs a éprouvé de difficultés à réaliser des doubles-doubles et des triples-doubles au cours de la saison comparativement à la moyenne générale (2.36 contre 3.93 et 0.02 contre 0.24).
+
+En résumé, ce cluster regroupe des joueurs peu expérimentés qui consent assez d’effort de profil divers comme des défenseurs, des ailiers, des joueurs de rotation et des pivots et ayant bénéficié de la confiance de leur coach avec à leur actif des statistiques assez satisfaisantes au cours de la saison. En situation de jeu, ils sont utiles à l’animation de jeu (interceptions, rebonds...) afin d’alimenter les pivots de leurs équipes.
+
+```{r}
+cluster3 <- rownames_to_column(as.data.frame(class_hier$desc.var$quanti$`3`)) 
+kable(cluster3,caption = "Description cluster 3")%>%
+  kable_styling(latex_options = c("striped","scale_down","repeat_header"),position = "center")%>%
+  column_spec(1, bold = T,width = "3cm", latex_valign = "m") %>%
+  row_spec(0, bold = T, color = "white", background = "black")
+
+```
+
+Le troisième cluster issu de la classification ascendante hiérarchique a une taille de 110 joueurs. En effet, vingt-sept (27) variables caractérisent significativement à un seuil de 5% ce cluster avec des valeurs test supérieures ou égales à 2 pour toutes les variables. Il s’agit des variables PTS, FGM, FGA, FP, FTM, FTA, TOV, AST, Min, DREB, DD2, REB, 3PA, 3PM, STL, PF, GP, W, BLK, L, OREB, TD3, FT%, +/-, FG%, 3P% et Age. En effet, ce cluster regroupe les joueurs aux statistiques positives assez exceptionnelles. Ils marquent plus de deux fois de points que la moyenne générale (19.75 contre 8.42) ayant donc à leur actif plus de matchs gagnés (34.47 contre 23.16). Ce sont des joueurs dits de confiance car ayant un temps de jeu deux fois plus grand que la moyenne générale (32.44 contre 18.64) inscrivant au moins trois fois des doubles-doubles et triples-doubles comparé à la moyenne générale (15.5 contre 3.93 et 1.2 contre 0.24) au cours de la saison. Leurs impacts assez grands sur le score (0.75 contre -0.43) et leurs performances assez remarquables (36.87 contre 17.45) au cours de la saison confirment ces statistiques stratosphériques. Ce sont des joueurs qui animent les jeux en réalisant assez de contre-attaques, assez d’interceptions, assez lancers francs réussis.
+
+En résumé, ce cluster regroupe des joueurs très expérimentés de la NBA aux profil varié, avec des statistiques individuelles assez garnis, une influence positive sur les matchs et capable de faire basculer la victoire en leur faveur. Ce sont des joueurs qui décident à eux seuls du sort des matchs ou encore de la saison de part leur pleine forme et leur aptitude à faire gagner l’équipe. C’est le cluster des stars et prodiges de la NBA
+
+On peut affirme donc, qu'il existe trois profils de joueurs :
+
+1.  Les joueurs à faible performance(Ellipse bleue) avec des joueurs comme Jules Bernard, Jamal Cain,Javonte Smart,Malcolm Cazalon,Jordan Poole.
+2.  Les joueurs moyennement performants (Ellipse jaune) avec des joueurs comme Walker Kessler, Mitchell Robinson, Dyson Daniels, Isaac Okoro
+3.  Les joueurs très performants (Ellipse grise) avec des joueurs comme Brandon Ingram, DeMar DeRozan,Domantas Sabonis,Nikola Jokić, LeBron James, Victor Wembanyama.
+
+**Caractérisation des clusters des équipes**
+
+```{r fig.pos="H"}
+team_finish <- ACP$ind$coord[,1:2]%>%as.data.frame()%>%
+  mutate(Player= nba_base$Player, Team=nba_base$Team,clusters=class_hier$data.clust$clust)%>%
+  group_by(Team)%>%
+  summarise(
+    Mean_PC1 = mean(Dim.1),
+    Mean_PC2 = mean(Dim.2),
+    Cluster1_Prop = mean(clusters == 1),
+    Cluster2_Prop = mean(clusters == 2),
+    Cluster3_Prop = mean(clusters == 3),
+    .groups = 'drop'
+  )
+
+team_clust_base <- scale(team_finish[,-1])%>%as.data.frame()
+
+team_clu <- HCPC(team_clust_base, graph = F, nb.clust = -1)
+
+team_finish$equi_cluster <- team_clu$data.clust$clust
+
+fviz_dend(team_clu, palette = "jco")
+fviz_cluster(team_clu,
+             geom = "point",
+             ellipse.type = "convex",
+             ellipse=T,# Ellipses autour des clusters,
+             palette = "jco",
+             ggtheme = theme_minimal(),
+             main = "Visualisation des clusters des équipes")
+
+
+```
+
+```{r}
+team_clu1 <- team_clu$desc.var$quanti$`1`%>%data.frame()
+team_clu2 <- team_clu$desc.var$quanti$`2`%>%as.data.frame()
+team_clu3 <- team_clu$desc.var$quanti$`3`%>%as.data.frame()
+kable(team_clu1,caption = "Description cluster 1 des équipes")%>%
+  kable_styling(latex_options = c("striped","scale_down","repeat_header"),position = "center", full_width = T)%>%
+  column_spec(1, bold = T,width = "3cm", latex_valign = "m") %>%
+  row_spec(0, bold = T, color = "white", background = "black")
+kable(team_clu2,caption = "Description cluster 2 des équipes")%>%
+  kable_styling(latex_options = c("striped","scale_down","repeat_header"),position = "center", full_width = T)%>%
+  column_spec(1, bold = T,width = "3cm", latex_valign = "m") %>%
+  row_spec(0, bold = T, color = "white", background = "black")
+kable(team_clu3,caption = "Description cluster 3")%>%
+  kable_styling(latex_options = c("striped","scale_down","repeat_header"),position = "center", full_width = T)%>%
+  column_spec(1, bold = T,width = "3cm", latex_valign = "m") %>%
+  row_spec(0, bold = T, color = "white", background = "black")
+```
+
+De l'analyse du corrélogramme des variables dans le plan factoriel (1,2) ,du clustering des équipes et le tableau récapitulatif de la description des clusters des équipes on remarque que la deuxième dimension est bien représentée ici.
+
+Le clustering des équipes basé sur l'ACP nous révèle que la dimension 1 oppose deux groupes d'équipes et la dimension 2 renseigne uniquement sur un groupe. Les tableaux ci-dessus indiquent que **le cluster 1 (Couleur bleu)** des équipes est représenté par les clusters des joueurs à faible performance et les joueurs à performance moyenne. Aussi la moyenne des joueurs de classe à faible performance est supérieure à la moyenne générale des joueurs de cette classe et une moyenne faible pour les joueurs à moyenne performance. On en déduit donc que le cluster 1 regroupe un grand nombre de joueurs à faible performance et aussi un petit nombre de joueurs à performance moyenne. Il s'agit donc du Cluster des équipes aux difficultés offensives.On peut citer comme exemple Indiana Pacers, Los Angeles Lakers
+
+Inversement, **le cluster 2 (Couleur jaune)** est représenté par les joueurs de la classe 3 des joueurs à performance élevée, aussi ce cluster regroupe des équipes trés défensives (OREB, RBK).L'aspect défensif est pris en compte par la dimension 2. Il s'agit donc des équipes à domination défensive. On retrouve ici des équipes comme Minnesota Timberwolves, Atlanta, Boston Celtics,Chicago Bulls
+
+Par ailleurs, le **cluster 3 (gris)** englobe probablement les équipes performantes dans les tirs réussis, les pourcentages de réussite et les points marqués.On retrouve les équipes comme Oklahoma City Thunder,Dallas Mavericks.
+
+# Insights
+
+**Équipes offensives**
+
+-   Favorisez des rotations efficaces et des systèmes de jeu dynamiques (pick-and-roll, spacing) pour maximiser la contribution de tous les joueurs, plutôt que de dépendre d'une star unique.
+
+-   Priorisez la préparation physique pour prévenir les blessures et introduisez des stratégies de récupération optimales.
+
+**Équipes défensives**
+
+-   Identifiez et comblez les faiblesses spécifiques de l’équipe, en ciblant des joueurs capables de stabiliser la défense ou d’ajouter du dynamisme en attaque.
+
+-Travaillez sur des schémas spécifiques (transition rapide, précision aux lancers francs, tirs à trois points) pour maximiser l’impact.
+
+**Équipes peu performance**
+
+-   Identifiez des joueurs pour renforcer les postes les plus faibles ou des spécialistes (comme les tireurs à 3 points ou des défenseurs clés).
+
+-   Concentrez-vous sur un programme individualisé pour maximiser le potentiel des joueurs jeunes ou sous-utilisés.
+
+-   Inspirez la motivation : Célébrez les petits succès en entraînement ou en match pour maintenir un esprit compétitif, même lors de résultats difficiles.
+
+## Prédiction de la classe d'un nouveau joueur
+
+Pour classer un nouveau joueur , il s'agit d'abord de normaliser ses données en utilisant les mêmes transformations que celles appliquées lors de l'ACP initiale. Ensuite, le joueur est projeté dans l'espace réduit des composantes principales, où ses caractéristiques peuvent être comparées directement aux profils existants. Grâce aux clusters déjà établis pour les joueurs, on identifie à quel groupe de performance il appartient en évaluant sa proximité aux centres des clusters. Enfin, ce processus permet de résumer son style de jeu.
+
+```{r include=FALSE}
+cluster_centre <- ACP$ind$coord%>%as.data.frame()%>%
+  mutate(clusters=class_hier$data.clust$clust)%>%
+  group_by(clusters)%>%
+  summarise(across(everything(),mean))
+new_player <- tibble(
+  Age = 25,                
+  GP = 82,                 
+  W = 10,            
+  L = 52,                  
+  Min = 10,                
+  PTS = 15,                
+  FGM = 5,                
+  FGA = 10,
+  `FG%`=20,
+  `3PM` = 0,               
+  `3PA` = 0,               
+  `3P%` = 10,           
+  FTM = 5,                 
+  FTA = 7,                 
+  `FT%` = 10,              
+  OREB = 0,             
+  DREB = 0,                 
+  REB = 0,                
+  AST = 5,                
+  TOV = 2,                 
+  STL = 1,                 
+  BLK = 1,                 
+  PF = 1,                  
+  FP = 5,                 
+  DD2 = 0,                 
+  TD3 = 0,                
+  `+/-` = -2               
+)
+new_player_pca <- predict(ACP, newdata = new_player)
+
+
+distances <- apply(cluster_centre[,-1], 1, function(centre) {
+  sqrt(sum((new_player_pca$coord - centre)^2)) 
+})
+
+predicted_class <- which.min(distances)
+
+kable(new_player)
+```
+
+```{r include=FALSE}
+print(paste("Ce joueur appartient au cluster n° :", predicted_class))
+
+```
+
+Une simulation a été faite dans le fichier source.
+
+# Conclusion
+
+Àu regard de tout ce qui précède, il en ressort que la saison officielle 23-24 de la NBA a regroupé une panoplie de joueurs et d'équipes aux profils variés. Les joueurs les plus performants réalisent des statistiques positives extraordinaires impactant ainsi le classement de leur équipe. Nous distinguons également des joueurs moyennenement performants et des débutants. Les coachs doivent miser beaucoup plus sur les joueurs performants pour gagner des points, accorder du temps de jeu aux deux autres catégories pour animer offensivement et défensivement les matchs. Les résultats de cette étude concordent globalement avec le classement basé sur le Player Efficiency Rating, l'indicateur le plus utilisé. Les équipes les moins performantes doivent également mobiliser de ressources pour recruter des joueurs relativement plus performant. En guise de perspectives, la NBA pourrait également opter pour des capteurs qui permettront de collecter assez d'informations sur la santé individuelle des joueurs pour la gestion de la fatigue. Les conflits d'intérêt de cette étude sont liés aux fait qu'il existe une panoplie de méthodes d'analyse qui permette le clustering des joueurs et des équipes et l'analyse de la performance individuelle et collective.
+
+\newpage
+
+# Références bibliographiques
+
+-   Bhandari, S., Gupta, A., & Kumar, R. (2020). Clustering NBA players based on performance profiles using K-means algorithm. Journal of Sports Analytics, 10(2), 123-137.
+-   Berri, D. J., Schmidt, M. B., & Brook, S. L. (2006). The Wages of Wins: Taking Measure of the Many Myths in Modern Sport. Stanford University Press.
+-   Cameron, L. (2015). Sabermetrics and its influence on basketball: From baseball to basketball analytics. Sports Analytics Review, 4(1), 45-60.
+-   Friedman, J., & Heller, D. (2016). Advanced Basketball Statistics: A Comprehensive Guide. Journal of Sports Analytics, 12(4), 234-248.
+-   Goldsberry, K. (2019). SprawlBall: A Visual Tour of the New Era of the NBA. Houghton Mifflin Harcourt.
+-   Gomez, C., Fernandez, S., & Lopez, P. (2018). Predicting NBA All-Star players using random forests. Journal of Sports Data Science, 15(3), 215-230.
+-   Hollinger, J. (2002). Pro Basketball Prospectus 2002. Brassey's.
+-   Kubatko, J., Oliver, D., Pelton, K., & Rosenbaum, D. T. (2007). A Starting Point for Analyzing Basketball Statistics. Journal of Quantitative Analysis in Sports, 3(3).
+-   Li, X., Zhang, Y., & Wang, Z. (2019). The correlation between minutes played and Win Shares in NBA players. Sports Performance Review, 22(3), 78-85.
+-   Miller, J., Parker, A., & Turner, L. (2021). Analyzing shooting zones and performance in the NBA using tracking data. Journal of Sports Technology, 28(1), 44-60.
+-   Schoenfeld, B. (2018). The importance of real-time data analysis in sports strategy: A case study of the NBA. Sports Analytics and Decision Making, 6(2), 128-137.
+-   Oliver, D. (2004). Basketball on Paper: Rules and Tools for Performance Analysis. Potomac Books.
